@@ -189,6 +189,7 @@ struct VideoPlayerView: View {
     let videoName: String
     @State private var player: AVPlayer?
     @State private var isVideoLoaded = false
+    @State private var playerItemObserver: NSObjectProtocol?
     
     var body: some View {
         GeometryReader { geometry in
@@ -236,15 +237,21 @@ struct VideoPlayerView: View {
         // 새 플레이어 설정
         let newPlayer = AVPlayer(url: url)
         
+        // 기존 옵저버 제거
+        if let observer = playerItemObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        
         // 동영상 반복 재생 설정
-        NotificationCenter.default.removeObserver(self)  // 기존 옵저버 제거
-        NotificationCenter.default.addObserver(
-            forName: .AVPlayerItemDidPlayToEndTime,
-            object: newPlayer.currentItem,
-            queue: .main
-        ) { _ in
-            newPlayer.seek(to: .zero)
-            newPlayer.play()
+        if let playerItem = newPlayer.currentItem {
+            playerItemObserver = NotificationCenter.default.addObserver(
+                forName: .AVPlayerItemDidPlayToEndTime,
+                object: playerItem,
+                queue: .main
+            ) { _ in
+                newPlayer.seek(to: .zero)
+                newPlayer.play()
+            }
         }
         
         // 플레이어 준비 완료 후 상태 업데이트

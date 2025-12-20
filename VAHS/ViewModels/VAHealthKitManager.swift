@@ -151,13 +151,7 @@ class VAHealthKitManager: ObservableObject {
     
     private func calculateEnergyScore(activeEnergy: Double, steps: Int, sleepHours: Double) -> Double {
         // 기본 점수 설정 (수면 시간에 따라 조정)
-        let baseScore: Double = if sleepHours < 6 {
-            30 // 수면 부족 시 기본 점수 낮춤
-        } else if sleepHours < 7 {
-            40 // 약간의 수면 부족
-        } else {
-            50 // 충분한 수면
-        }
+        let baseScore: Double = sleepHours < 6 ? 30 : (sleepHours < 7 ? 40 : 50)
         
         print("\n===== 에너지 점수 계산 상세 =====")
         print("수면 시간: \(sleepHours)시간")
@@ -1275,8 +1269,10 @@ class VAHealthKitManager: ObservableObject {
                 
                 print("✅ \(type.rawValue) 데이터 포인트: \(timeseriesData.count)개")
                 if !timeseriesData.isEmpty {
-                    print("첫 데이터: \(self.formatDate(timeseriesData[0].0)) - \(timeseriesData[0].1)")
-                    print("마지막 데이터: \(self.formatDate(timeseriesData.last!.0)) - \(timeseriesData.last!.1)")
+                    let formatter = DateFormatter()
+                    formatter.dateFormat = "MM/dd HH:mm"
+                    print("첫 데이터: \(formatter.string(from: timeseriesData[0].0)) - \(timeseriesData[0].1)")
+                    print("마지막 데이터: \(formatter.string(from: timeseriesData.last!.0)) - \(timeseriesData.last!.1)")
                 }
                 
                 continuation.resume(returning: timeseriesData)
