@@ -42,7 +42,8 @@ struct GraphCard: View {
                 .font(.headline)
             
             if #available(iOS 16.0, *) {
-                Chart(data.prefix(10), id: \.date) { item in
+                let displayData = Array(data.suffix(20)) // 최근 20개 데이터 포인트 표시
+                Chart(displayData, id: \.date) { item in
                     LineMark(
                         x: .value("Time", item.date),
                         y: .value(unit, item.value)
@@ -51,9 +52,17 @@ struct GraphCard: View {
                 }
                 .frame(height: 150)
                 .chartXAxis {
-                    AxisMarks(values: .stride(by: .hour)) { value in
+                    // 데이터 포인트 수에 따라 간격 조정
+                    let hourInterval: Int = displayData.count > 12 ? 4 : (displayData.count > 6 ? 2 : 1)
+                    AxisMarks(values: .stride(by: .hour, count: hourInterval)) { value in
                         AxisGridLine()
-                        AxisValueLabel(format: .dateTime.hour())
+                        if let dateValue = value.as(Date.self) {
+                            AxisValueLabel {
+                                Text(formatTimeLabel(dateValue))
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
                     }
                 }
             } else {
@@ -71,6 +80,23 @@ struct GraphCard: View {
         .padding()
         .background(Color.gray.opacity(0.1))
         .cornerRadius(10)
+    }
+    
+    // 시간 레이블 포맷팅 헬퍼 함수
+    private func formatTimeLabel(_ date: Date) -> String {
+        let calendar = Calendar.current
+        let hour = calendar.component(.hour, from: date)
+        let minute = calendar.component(.minute, from: date)
+        
+        // 12시간 형식으로 표시 (오전/오후 제거, 간결하게)
+        if hour == 0 {
+            return "12"
+        } else if hour <= 12 {
+            return minute == 0 ? "\(hour)" : "\(hour):\(String(format: "%02d", minute))"
+        } else {
+            let displayHour = hour - 12
+            return minute == 0 ? "\(displayHour)" : "\(displayHour):\(String(format: "%02d", minute))"
+        }
     }
 }
 
